@@ -22,9 +22,10 @@ notifications a few minutes before each activity.
   activities with a time, optional duration, notes and reminder.
 - **Today view.** Every activity from today's routines in one list, with the next one
   highlighted ("Now" or "Next · in 25 min"), overdue ones marked, and a progress bar.
-- **Reminders.** System notifications before an activity, from "at start time" to an hour
-  before. They never repeat across reloads or tabs, and missed ones don't pile up later.
-  If notifications are off, reminders appear on the page instead.
+- **Reminders, even with the app closed.** Notifications before an activity, from "at start
+  time" to an hour before. Signed in, they are sent by the server as Web Push and reach your
+  phone or laptop even when the app is closed. Signed out, the open app shows them. They
+  never repeat, missed ones don't pile up later, and ticked-off activities are skipped.
 - **Editor.** Add, reorder, sort by time and remove activities, with errors shown next to
   the fields they belong to.
 - **Works without an account, syncs with one.** Data is kept on the device, so the app
@@ -79,9 +80,13 @@ A few decisions worth calling out:
   days are covered.
 - **Storage sits behind a repository interface.** The app uses `localStorage` today; a
   server-backed version can replace it without UI changes.
-- **Reminders use a 30-second check loop, not one timer per reminder**, because long
-  timers drift and stop while a laptop sleeps. A Web Lock makes sure only one open tab
-  shows each reminder.
+- **Push reminders come from a scheduler that runs every minute** on Cloudflare. Each
+  activity stores the exact time of its next reminder, computed in the user's time zone, so
+  a run only scans one index. A reminder is claimed with a conditional update before it is
+  sent, so overlapping runs never send it twice.
+- **Signed out, reminders use a 30-second check loop in the open app, not one timer per
+  reminder**, because long timers drift and stop while a laptop sleeps. A Web Lock makes
+  sure only one open tab shows each reminder.
 
 The full reasoning is in [Plan 001](docs/plans/001-routine-builder-mvp.md) (product and
 design), [Plan 002](docs/plans/002-monorepo-and-shadcn.md) (monorepo and UI) and
@@ -101,7 +106,9 @@ pnpm dev          # app on http://localhost:5173, API on http://localhost:8787
 ```
 
 In development, sign-in codes are printed in the `pnpm dev` terminal instead of being
-emailed.
+emailed. For push reminders locally, run `pnpm --filter @routine-builder/api vapid:dev`
+once; push only works in a production build, since the service worker is not registered
+by the Vite dev server.
 
 `pnpm dev` starts Vite and the Worker together. Vite forwards `/api` requests to the
 Worker, which uses a local SQLite file for D1 and applies migrations on start.
@@ -160,7 +167,16 @@ pnpm exec wrangler secret put RESEND_API_KEY
 ```
 
 Without a verified domain, Resend only delivers to the email address of the Resend
-account itself, which is enough to use the app yourself. Then, for each release:
+account itself, which is enough to use the app yourself.
+
+Push reminders need a VAPID key pair. This generates one and stores both keys as Worker
+secrets (run it once; a new pair means every device has to turn reminders on again):
+
+```bash
+pnpm --filter @routine-builder/api vapid:prod
+```
+
+Then, for each release:
 
 ```bash
 pnpm deploy:app   # builds the web app, applies new D1 migrations, deploys the Worker
@@ -174,10 +190,7 @@ format, lint, typecheck, tests and build on every pull request.
 
 ## Limitations and roadmap
 
-Reminders currently fire only while the app is open. Next up, following
-[Plan 003](docs/plans/003-free-backend-and-push.md) and still on free tiers:
-
-- **Push reminders** sent by a scheduler that runs every minute, so they arrive even when
-  the app is closed.
-
-After that: streaks and history, and a timer for activities with a duration.
+- On iPhone, notifications need iOS 16.4 or later and the app added to the Home Screen.
+- Sign-in emails only reach the Resend account's own address until a domain is verified.
+- Next: streaks and history, built from the completions already recorded, and a timer for
+  activities with a duration.
