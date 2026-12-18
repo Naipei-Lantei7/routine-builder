@@ -1,6 +1,6 @@
 // Service worker: makes the app installable and openable offline, and shows
 // notifications (Android only allows notifications from a service worker).
-import { notificationTarget, strategyFor } from './strategy'
+import { notificationFromPush, notificationTarget, strategyFor } from './strategy'
 
 declare const self: ServiceWorkerGlobalScope
 
@@ -65,6 +65,19 @@ async function cacheFirst(request: Request): Promise<Response> {
   }
   return response
 }
+
+// A reminder pushed by the server (Plan 003, section 7). Arrives even when the app
+// is closed: the browser wakes this worker just to show it.
+self.addEventListener('push', (event) => {
+  const { title, options } = notificationFromPush(event.data?.text() ?? null)
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      ...options,
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+    }),
+  )
+})
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()

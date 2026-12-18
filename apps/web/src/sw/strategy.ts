@@ -35,3 +35,30 @@ export function notificationTarget(data: unknown, origin: string): string {
     return '/'
   }
 }
+
+export interface PushNotification {
+  title: string
+  options: { body: string; tag?: string; data: { url: string } }
+}
+
+// Turns a push message from the reminder scheduler into a notification. Browsers
+// require every push to show something, so an unreadable message still gets a
+// generic one.
+export function notificationFromPush(text: string | null): PushNotification {
+  try {
+    const data = JSON.parse(text ?? '') as Record<string, unknown>
+    if (typeof data.title === 'string' && data.title) {
+      return {
+        title: data.title,
+        options: {
+          body: typeof data.body === 'string' ? data.body : '',
+          ...(typeof data.tag === 'string' ? { tag: data.tag } : {}),
+          data: { url: typeof data.url === 'string' ? data.url : '/' },
+        },
+      }
+    }
+  } catch {
+    // Fall through to the generic notification.
+  }
+  return { title: 'Routine Builder', options: { body: 'You have a reminder.', data: { url: '/' } } }
+}

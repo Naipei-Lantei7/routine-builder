@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { notificationTarget, strategyFor } from './strategy'
+import { notificationFromPush, notificationTarget, strategyFor } from './strategy'
 
 const ORIGIN = 'https://routines.example'
 const req = (path: string, mode = 'cors', method = 'GET', origin = ORIGIN) => ({
@@ -45,5 +45,29 @@ describe('notificationTarget', () => {
     expect(notificationTarget(null, ORIGIN)).toBe('/')
     expect(notificationTarget({ url: 42 }, ORIGIN)).toBe('/')
     expect(notificationTarget(undefined, ORIGIN)).toBe('/')
+  })
+})
+
+describe('notificationFromPush', () => {
+  it('shows the reminder from the scheduler', () => {
+    const text = JSON.stringify({
+      title: 'Stretch in 5 min',
+      body: 'Morning · 07:15',
+      tag: 'r:a:2026-11-26',
+      url: '/#today-r-a',
+    })
+    expect(notificationFromPush(text)).toEqual({
+      title: 'Stretch in 5 min',
+      options: { body: 'Morning · 07:15', tag: 'r:a:2026-11-26', data: { url: '/#today-r-a' } },
+    })
+  })
+
+  it('still shows something for an empty or unreadable message', () => {
+    for (const text of [null, '', 'not json', '{"body":"no title"}']) {
+      expect(notificationFromPush(text)).toEqual({
+        title: 'Routine Builder',
+        options: { body: 'You have a reminder.', data: { url: '/' } },
+      })
+    }
   })
 })
