@@ -11,13 +11,16 @@
     "test:watch": "vitest",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
-    "release": "wrangler d1 migrations apply DB --remote && wrangler deploy"
+    "release": "wrangler d1 migrations apply DB --remote && wrangler deploy",
+    "vapid:dev": "node scripts/setup-vapid.mjs --dev",
+    "vapid:prod": "node scripts/setup-vapid.mjs"
   },
   "dependencies": {
     "@routine-builder/db": "workspace:*",
     "@routine-builder/domain": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.22",
+    "web-push-neo": "^0.1.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {

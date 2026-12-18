@@ -29,7 +29,7 @@ export function syncRoutes(now: () => Date) {
       )
     }
     const db = createDb(c.env.DB)
-    await applyOps(db, c.var.user.id, body.data.ops)
+    await applyOps(db, c.var.user, body.data.ops, now())
     return c.json(await loadState(db, c.var.user.id, now()))
   })
 

@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { api, ApiError } from '../api/client'
 import { useAuth } from '../auth/authContext'
 import { withLock } from '../notifications/withLock'
+import { unsubscribeFromPush } from '../push/pushClient'
 import { useAppState } from '../state/appStateContext'
 import { appendToOutbox, dropFromOutbox, readLastUser, readOutbox, writeLastUser } from './outbox'
 import { SyncContext, type SyncStatus, type SyncValue } from './syncContext'
@@ -141,6 +142,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     if (pushTimer.current) clearTimeout(pushTimer.current)
     // Best effort: anything not sent stays in this user's outbox for next time.
     await sync().catch(() => {})
+    // Stop this device getting the account's reminders (needs the session, so first).
+    await unsubscribeFromPush().catch(() => {})
     await auth.signOut()
     // This device's copy belonged to the account; the next person starts empty.
     replace((s) => ({ ...s, routines: [], completions: [], firedReminders: [] }))

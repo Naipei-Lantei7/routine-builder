@@ -139,7 +139,7 @@ describe('reminders with notifications allowed', () => {
     seed(morning)
     await renderApp('/')
     expect(
-      await screen.findByText('Reminders are on. They work while this tab is open.'),
+      await screen.findByText(/Reminders are on\. They work while this tab is open\./),
     ).toBeInTheDocument()
   })
 })
@@ -196,7 +196,7 @@ describe('reminders without notifications', () => {
 
     expect(FakeNotification.requestPermission).toHaveBeenCalledTimes(1)
     expect(
-      await screen.findByText('Reminders are on. They work while this tab is open.'),
+      await screen.findByText(/Reminders are on\. They work while this tab is open\./),
     ).toBeInTheDocument()
   })
 

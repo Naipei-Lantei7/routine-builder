@@ -7,6 +7,8 @@ import { mailerFromEnv, EmailNotConfiguredError } from './auth/mailer'
 import { authRoutes, type AuthDeps } from './auth/routes'
 import type { AppEnv } from './env'
 import { sameOrigin } from './middleware/sameOrigin'
+import { meRoutes } from './me/routes'
+import { pushRoutes } from './push/routes'
 import { syncRoutes } from './sync/routes'
 
 export type AppOptions = Partial<AuthDeps>
@@ -38,6 +40,8 @@ export function createApp(options: AppOptions = {}) {
 
   app.route('/auth', authRoutes(deps))
   app.route('/sync', syncRoutes(deps.now))
+  app.route('/me', meRoutes(deps.now))
+  app.route('/push', pushRoutes(deps.now))
 
   app.notFound((c) => c.json({ error: 'not_found', message: 'No such API route.' }, 404))
 

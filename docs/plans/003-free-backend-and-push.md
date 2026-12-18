@@ -2,7 +2,7 @@
 
 | Field   | Value                                                 |
 | ------- | ----------------------------------------------------- |
-| Status  | Proposed                                              |
+| Status  | Delivered                                             |
 | Author  | naipei                                                |
 | Created | 2026-11-26                                            |
 | Updates | Plan 001, section 8 (Stage 2) and Plan 002, section 6 |
@@ -146,8 +146,10 @@ cost. At personal scale (a few reminders a minute at most) this fits; if it ever
 not, sends move to a queue or are spread across invocations.
 
 **Web Push library.** The common `web-push` package needs Node's crypto and does not run
-on Workers. Use a Web Crypto-based library (PushForge or similar, chosen in the push PR
-after checking maintenance), with the VAPID private key stored as a Worker secret.
+on Workers. PushForge was tried first, but it encrypts with the legacy `aesgcm` coding;
+RFC 8291 requires browsers to support `aes128gcm`, and Apple does not document `aesgcm`
+support. So pushes use `web-push-neo` (Web Crypto, `aes128gcm` only), with the VAPID keys
+stored as Worker secrets by `apps/api/scripts/setup-vapid.mjs`.
 
 ## 8. Sign-in
 
@@ -237,4 +239,6 @@ browser-only data, and the deploy moves to Cloudflare.
   Upstash: [QStash pricing](https://upstash.com/pricing/qstash)
 - Resend: [Account quotas and limits](https://resend.com/docs/knowledge-base/account-quotas-and-limits)
 - WebKit bug 181849: [Home Screen apps don't share storage with Safari](https://bugs.webkit.org/show_bug.cgi?id=181849)
-- PushForge: [Web Push for edge runtimes](https://github.com/draphy/pushforge)
+- PushForge: [Web Push for edge runtimes](https://github.com/draphy/pushforge) (not used, see §7)
+- [RFC 8291: Message Encryption for Web Push](https://rfc-editor.org/rfc/rfc8291),
+  [web-push-neo](https://github.com/ryoppippi/web-push-neo)
