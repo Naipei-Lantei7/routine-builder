@@ -11,6 +11,8 @@ export interface InAppReminder {
 
 export interface RemindersValue {
   permission: PermissionState
+  // This device receives reminders by Web Push, even with the app closed.
+  pushActive: boolean
   // Reminders shown on the page because system notifications are unavailable.
   inApp: InAppReminder[]
   enable: () => Promise<void>

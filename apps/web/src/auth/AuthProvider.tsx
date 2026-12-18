@@ -50,7 +50,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const check = () =>
       api<{ user: User | null }>('/auth/session').then(
         ({ user: current }) => {
-          if (active) applyUser(current)
+          if (!active) return
+          applyUser(current)
+          // Reminders follow the device's clock: update the account after travel.
+          const zone = deviceTimeZone()
+          if (current && zone && zone !== current.timeZone) {
+            api<{ user: User }>('/me', { method: 'PATCH', body: { timeZone: zone } }).then(
+              ({ user: updated }) => active && applyUser(updated),
+              () => {},
+            )
+          }
         },
         () => {
           if (active) setStatus('unavailable')
