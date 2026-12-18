@@ -25,6 +25,14 @@
       "migrations_dir": "../../packages/db/migrations",
     },
   ],
+  // Every minute: send due push reminders (src/reminders/scheduler.ts).
+  "triggers": {
+    "crons": ["* * * * *"],
+  },
+  "vars": {
+    // Contact for push services; not personal data.
+    "VAPID_SUBJECT": "https://routine-builder.naipei.workers.dev",
+  },
   "observability": {
     "enabled": true,
   },

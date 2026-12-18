@@ -1,5 +1,5 @@
 import { activities, completions, routines, type Db } from '@routine-builder/db'
-import type { Routine, SyncOp, SyncState } from '@routine-builder/domain'
+import { nextReminder, type Routine, type SyncOp, type SyncState } from '@routine-builder/domain'
 import { and, asc, eq, gte, inArray } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 
@@ -22,7 +22,19 @@ interface Known {
 // - deleteRoutine: removes the routine and its activities.
 // - setCompletion: ticks or unticks an activity for a day; repeats are harmless.
 // - Operations on another user's routine are ignored.
-export async function applyOps(db: Db, userId: string, ops: readonly SyncOp[]): Promise<void> {
+// Who the operations are for, and the zone their reminder times are computed in.
+export interface SyncUser {
+  id: string
+  timeZone: string
+}
+
+export async function applyOps(
+  db: Db,
+  user: SyncUser,
+  ops: readonly SyncOp[],
+  now: Date,
+): Promise<void> {
+  const userId = user.id
   const known = await lookUpRoutines(db, routineIds(ops))
   const writes: BatchItem<'sqlite'>[] = []
 
@@ -33,7 +45,7 @@ export async function applyOps(db: Db, userId: string, ops: readonly SyncOp[]): 
         const existing = known.get(routine.id)
         if (existing && existing.userId !== userId) break
         if (existing && existing.updatedAt > routine.updatedAt) break
-        writes.push(...putRoutineWrites(db, userId, routine))
+        writes.push(...putRoutineWrites(db, user, routine, now))
         known.set(routine.id, { userId, updatedAt: routine.updatedAt })
         break
       }
@@ -82,10 +94,15 @@ export async function applyOps(db: Db, userId: string, ops: readonly SyncOp[]): 
   }
 }
 
-function putRoutineWrites(db: Db, userId: string, routine: Routine): BatchItem<'sqlite'>[] {
+function putRoutineWrites(
+  db: Db,
+  user: SyncUser,
+  routine: Routine,
+  now: Date,
+): BatchItem<'sqlite'>[] {
   const values = {
     id: routine.id,
-    userId,
+    userId: user.id,
     name: routine.name,
     days: routine.days,
     enabled: routine.enabled,
@@ -116,6 +133,8 @@ function putRoutineWrites(db: Db, userId: string, routine: Routine): BatchItem<'
         durationMinutes: activity.durationMinutes ?? null,
         notes: activity.notes ?? null,
         reminderMinutesBefore: activity.reminderMinutesBefore,
+        // When the scheduler should send this activity's next reminder (Plan 003, §7).
+        nextReminderAt: nextReminder(routine, activity, user.timeZone, now)?.at.getTime() ?? null,
       }),
     ),
   ]

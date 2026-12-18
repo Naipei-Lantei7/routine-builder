@@ -2,8 +2,10 @@ import { createDb, loginCodes, users } from '@routine-builder/db'
 import { and, count, desc, eq, gt } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
+import { isValidTimeZone } from '@routine-builder/domain'
 import { z } from 'zod'
 import type { AppEnv, Env } from '../env'
+import { recomputeReminders } from '../reminders/recompute'
 import { hmacHex, randomCode, timingSafeEqual } from './crypto'
 import type { Mailer } from './mailer'
 import { createSession, deleteSession, readSession, SESSION_COOKIE, SESSION_DAYS } from './session'
@@ -129,6 +131,8 @@ export function authRoutes({ mailer, now }: AuthDeps) {
         .set({ timeZone: body.data.timeZone })
         .where(eq(users.id, user.id))
         .returning()
+      // Reminder times are wall-clock times in the user's zone, so they move too.
+      await recomputeReminders(db, user, at)
     }
 
     const session = await createSession(db, user.id, at)
@@ -180,13 +184,4 @@ function invalid(c: Parameters<typeof setCookie>[0], error: z.ZodError) {
     },
     400,
   )
-}
-
-function isValidTimeZone(value: string): boolean {
-  try {
-    new Intl.DateTimeFormat('en', { timeZone: value })
-    return true
-  } catch {
-    return false
-  }
 }
